@@ -12,35 +12,44 @@ public class    Main {
         final String PASSWORD = "";
 
         Path cesta = Path.of("data","students.csv");
-        String obsah = Files.readString(cesta);
+        List<String> radky = Files.readAllLines(cesta);
+
+        String insertSQL = "INSERT INTO students (Name, Age, Class) VALUES (?, ?, ?)";
 
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement()) {
+            PreparedStatement pstmt = conn.prepareStatement(insertSQL);
+
             System.out.println("Připojení k databázi bylo úspěšné!");
 
             stmt.executeUpdate("DROP TABLE IF EXISTS students");
 
-            String createTableSQL = " CREATE TABLE IF NOT EXISTS students (\n" +
-                    "    id INT AUTO_INCREMENT PRIMARY KEY,\n" +
-                    "    Name VARCHAR(100) NOT NULL,\n" +
-                    "    Age INT NOT NULL,\n" +
-                    "    Class VARCHAR(10) NOT NULL\n" +
-                    "); ";
+            String createTableSQL = """
+                    CREATE TABLE IF NOT EXISTS students (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        Name VARCHAR(100) NOT NULL,
+                        Age INT NOT NULL,
+                        Class VARCHAR(10) NOT NULL
+                    );
+                    """;
             stmt.executeUpdate(createTableSQL);
             System.out.println("Tabulka 'auta' byla vytvořena.");
 
-            String insertSQL = """
-                    INSERT INTO students (Name, Age, Class) VALUES
-                ('Jan Novak', 17, '1.A'),
-                ('Petra Svobodova', 18, '2.B'),
-                ('Karel Dvorak', 16, '1.A'),
-                ('Lucie Hlavackova', 19, '3.C'),
-                ('Tomas Zeleny', 17, '2.B'),
-                ('Anna Cernochova', 16, '1.A'),
-                ('Marek Stepanek', 18, '3.C'),
-                ('Veronika Prochazkova', 19, '4.D');
-                """;
-            stmt.executeUpdate(insertSQL);
+            for (int i = 1; i < radky.size(); i++) {
+                String radek = radky.get(i).trim();
+                if (radek.isEmpty()) continue;
+
+                String[] casti = radek.split(",");
+                String name = casti[0];
+                int age = Integer.parseInt(casti[1]);
+                String studentClass = casti[2];
+
+                pstmt.setString(1, name);
+                pstmt.setInt(2, age);
+                pstmt.setString(3, studentClass);
+                pstmt.executeUpdate();
+            }
+
             System.out.println("Data byla vložena.\n");
 
         } catch (SQLException e) {
